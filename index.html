@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赛车小游戏</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            background: #000;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+            overflow: hidden;
+            width: 1280px;
+            height: 720px;
+            max-width: 100vw;
+            max-height: 100vh;
+            margin: auto;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #2a2a2a;
+            width: 1280px;
+            height: 720px;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .ui-panel {
+            position: absolute;
+            background: rgba(255,255,255,0.2);
+            color: #333;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            pointer-events: auto;
+        }
+
+        .top-left {
+            top: 10px;
+            left: 10px;
+        }
+
+        .top-right {
+            top: 10px;
+            right: 10px;
+        }
+
+        .bottom-left {
+            bottom: 10px;
+            left: 10px;
+        }
+
+        .bottom-right {
+            bottom: 10px;
+            right: 10px;
+        }
+
+        .center {
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        /* From Uiverse.io by andrew-demchenk0 */
+        .button {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 6px 12px;
+            gap: 8px;
+            height: 36px;
+            min-width: 120px;
+            border: none;
+            background: #5e41de33;
+            border-radius: 20px;
+            cursor: pointer;
+            margin: 5px;
+            transition: background 0.3s;
+        }
+
+        .button .lable {
+            line-height: 20px;
+            font-size: 17px;
+            color: #000;
+            font-family: sans-serif;
+            letter-spacing: 1px;
+        }
+        
+        .shop-panel .button .lable {
+            color: #5D41DE;
+        }
+
+        .button:hover {
+            background: #5e41de4d;
+        }
+
+        .button:hover .svg-icon {
+            animation: spin 2s linear infinite;
+        }
+
+        .button:disabled {
+            background: #5e41de1a;
+            cursor: not-allowed;
+        }
+
+        .button:disabled .lable {
+            color: #00000066;
+        }
+        
+        .shop-panel .button:disabled .lable {
+            color: #5D41DE66;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+        
+        /* Hero通关动画 */
+        .hero-animation {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 60px;
+            height: 60px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            animation: heroCycle 0.6s infinite;
+        }
+        
+        @keyframes heroCycle {
+            0% {
+                background-image: url('ASSET/hero1.png');
+            }
+            33.33% {
+                background-image: url('ASSET/hero2.png');
+            }
+            66.66% {
+                background-image: url('ASSET/hero3.png');
+            }
+            100% {
+                background-image: url('ASSET/hero1.png');
+            }
+        }
+
+        .health-bar {
+            width: 200px;
+            height: 20px;
+            background: rgba(70, 130, 180, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 5px 0;
+            border: 2px solid rgba(135, 206, 235, 0.3);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #87CEEB, #98FB98, #AFEEEE, #B0E0E6);
+            transition: width 0.3s;
+            box-shadow: 0 0 10px rgba(135, 206, 235, 0.5);
+        }
+
+        .stars {
+            color: #ffd700;
+            font-size: 20px;
+        }
+
+        .game-over {
+            background: rgba(255,255,255,0.6);
+            color: #333;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .shop-panel {
+            background: rgba(255,255,255,0.6) !important;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.2);
+            color: #333;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        /* 响应式设计 - 等比缩放 */
+        @media (max-width: 1280px) {
+            .game-container {
+                transform: scale(calc(100vw / 1280));
+                transform-origin: top center;
+            }
+        }
+
+        @media (max-height: 720px) {
+            .game-container {
+                transform: scale(calc(100vh / 720));
+                transform-origin: top center;
+            }
+        }
+
+        /* 当屏幕既不够宽也不够高时，选择较小的缩放比例 */
+        @media (max-width: 1280px) and (max-height: 720px) {
+            .game-container {
+                transform: scale(min(calc(100vw / 1280), calc(100vh / 720)));
+                transform-origin: top center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas" width="1280" height="720"></canvas>
+        
+        <div class="ui-overlay">
+            <!-- 游戏信息面板 -->
+            <div class="ui-panel top-left">
+                <div style="font-size: 18px; font-weight: bold; margin-bottom: 10px;">关卡 <span id="level">1</span></div>
+                <div style="margin-bottom: 8px;">⏱️ 时间: <span id="time">60</span>s</div>
+                <div style="margin-bottom: 8px;">💰 金币: <span id="coins">0</span>/<span id="coinTarget">100</span></div>
+                <div style="margin-bottom: 8px;">❤️ 寿命: <span id="health">10</span>/<span id="healthTarget">6</span></div>
+                <div style="font-size: 12px; color: #ffeb3b; margin-top: 10px;">
+                    <div>任务要求：</div>
+                    <div>• 收集目标金币数</div>
+                    <div>• 保持汽车寿命</div>
+                    <div>• 用时 < 60% 总时长</div>
+                </div>
+            </div>
+
+            <!-- 赛车状态面板 -->
+            <div class="ui-panel top-right">
+                <div>生命值</div>
+                <div class="health-bar">
+                    <div class="health-fill" id="healthFill" style="width: 100%"></div>
+                </div>
+                <div>速度: <span id="speed">0</span> km/h</div>
+            </div>
+
+            <!-- 星星评分 -->
+            <div class="ui-panel bottom-left">
+                <div class="stars" id="stars">★★★</div>
+            </div>
+
+            <!-- 控制按钮 -->
+            <div class="ui-panel bottom-right">
+                <button class="button" id="startBtn">
+                    <span class="lable">开始游戏</span>
+                </button>
+                <button class="button" id="pauseBtn" style="display: none;">
+                    <span class="lable">暂停</span>
+                </button>
+                <button class="button" id="shopBtn">
+                    <span class="lable">商店</span>
+                </button>
+            </div>
+
+            <!-- 游戏结束界面 -->
+            <div class="ui-panel center" id="gameOverPanel" style="display: none;">
+                <div class="game-over">
+                    <div class="hero-animation" id="heroAnimation" style="display: none;"></div>
+                    <h2 id="gameOverTitle">游戏结束</h2>
+                    <p id="gameOverMessage">恭喜完成关卡！</p>
+                    <div class="stars" id="finalStars">★★★</div>
+                    <p>获得金币: <span id="finalCoins">0</span></p>
+                    <button class="button" id="nextLevelBtn">
+                        <span class="lable">下一关</span>
+                    </button>
+                    <button class="button" id="restartBtn">
+                        <span class="lable">重新开始</span>
+                    </button>
+                </div>
+            </div>
+
+
+            
+            <!-- 商店界面 -->
+            <div class="ui-panel center shop-panel" id="shopPanel" style="display: none;">
+                <div class="game-over">
+                    <h2>商店</h2>
+                    <p>金币: <span id="shopCoins">0</span> ｜ 星星: <span id="shopStars">0</span></p>
+                    <p>配件等级：加速配件 Lv.<span id="statSpeedPart">0</span> ｜ 防撞配件 Lv.<span id="statArmorPart">0</span></p>
+                    <p>当前属性：最大速度 <span id="statMaxSpeed">14</span> ｜ 汽车寿命 <span id="statLife">10</span></p>
+                    <div>
+                        <button class="button" id="repairBtn">
+                            <span class="lable">修理赛车 (50金币)</span>
+                        </button>
+                        <button class="button" id="buySpeedPartBtn">
+                            <span class="lable">购买/升级 加速配件</span>
+                        </button>
+                        <button class="button" id="buyArmorPartBtn">
+                            <span class="lable">购买/升级 防撞配件</span>
+                        </button>
+                        <button class="button" id="upgradeHealthBtn">
+                            <span class="lable">升级生命值 (80金币)</span>
+                        </button>
+                    </div>
+                    <button class="button" id="closeShopBtn">
+                        <span class="lable">关闭</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 控制说明 -->
+            <div class="controls">
+                <div>W: 加速 | A: 左移 | D: 右移 | 点击开始游戏开始</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 背景音乐 -->
+    <audio id="bgm" loop preload="auto">
+        <source src="ASSET/bgm_main.mp3" type="audio/mpeg">
+        您的浏览器不支持音频播放。
+    </audio>
+
+    <script src="game.js"></script>
+</body>
+</html>
